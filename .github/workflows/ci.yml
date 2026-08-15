@@ -1,0 +1,38 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Run type check
+        run: npm run check
+      - name: Build project
+        run: npm run build
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to Replit
+        run: |
+          curl -X POST "${REPLITS_WEBHOOK_URL}" \
+            -H "Content-Type: application/json" \
+            -d '{"ref": "main"}'
+        env:
+          REPLITS_WEBHOOK_URL: ${{ secrets.REPLITS_WEBHOOK_URL }}
